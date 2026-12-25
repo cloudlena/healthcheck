@@ -14,12 +14,24 @@ jobs:
       - name: Set up Rust toolchain
         uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
-          components: rustfmt
+          components: rustfmt, clippy
       - name: Checkout code
         uses: actions/checkout@v7
       - name: Check formatting
         run: cargo fmt --all --check
       - name: Lint code
-        run: cargo clippy --all-targets --all-features -- --warn clippy::pedantic
+        run: cargo clippy --all-targets --all-features -- -D warnings -D clippy::pedantic
       - name: Build
         run: cargo build
+      - name: Build Docker images
+        run: |
+          docker build -t healthcheck:test .
+          docker build -t healthcheck-server:test -f tests/Dockerfile .
+      - name: Test health check
+        run: |
+          docker run -d --name server --health-interval=1s healthcheck-server:test
+          docker run -d --name failing --health-interval=1s --health-retries=1 -e HEALTHCHECK_PATH=/missing healthcheck-server:test
+          sleep 5
+          docker inspect --format '{{json .State.Health}}' server failing
+          test "$(docker inspect --format '{{.State.Health.Status}}' server)" = healthy
+          test "$(docker inspect --format '{{.State.Health.Status}}' failing)" = unhealthy

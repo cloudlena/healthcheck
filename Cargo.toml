@@ -3,12 +3,6 @@ name = "healthcheck"
 version = "0.1.0"
 edition = "2024"
 
-[dependencies]
-http-body-util = "0.1"
-hyper = { version = "1", features = ["full"] }
-hyper-util = { version = "0.1", features = ["full"] }
-tokio = { version = "1", features = ["full"] }
-
 [profile.release]
 opt-level = "z"
 lto = true
